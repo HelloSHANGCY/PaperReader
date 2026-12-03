@@ -45,8 +45,12 @@ export interface PdfDocumentViewerProps {
   targetPage?: number;
   /** Top-edge offset within targetPage in [0, 1], subject to the scroll extent. */
   targetScroll?: number;
+  /** Change to repeat a jump even when the target page and offset are identical. */
+  jumpToken?: number;
   highlightQuery?: string;
+  onPageCountLoaded?: (pageCount: number) => void;
   onOutlineLoaded?: (outline: PdfOutlineItem[]) => void;
+  onZoomChange?: (scale: number) => void;
   onViewportChange?: (pageNum: number, normalizedScroll: number) => void;
   /** Page dimensions are in CSS pixels. Overlay controls can opt into pointer events. */
   renderPageOverlay?: (pageNum: number, dimensions: PdfPageDimensions) => ReactNode;
@@ -60,12 +64,14 @@ type LoadResult = {
 
 export function PdfDocumentViewer({
   source,
+  onPageCountLoaded,
   onOutlineLoaded,
   className,
   ...props
 }: PdfDocumentViewerProps) {
   const [result, setResult] = useState<LoadResult | null>(null);
   const outlineCallback = useRef(onOutlineLoaded);
+  const pageCountCallback = useRef(onPageCountLoaded);
   const bytes = "data" in source ? source.data : undefined;
   const url = "url" in source ? source.url : "";
   const headers = "httpHeaders" in source && source.httpHeaders
@@ -78,7 +84,8 @@ export function PdfDocumentViewer({
 
   useLayoutEffect(() => {
     outlineCallback.current = onOutlineLoaded;
-  }, [onOutlineLoaded]);
+    pageCountCallback.current = onPageCountLoaded;
+  }, [onOutlineLoaded, onPageCountLoaded]);
 
   useEffect(() => {
     let active = true;
@@ -99,6 +106,7 @@ export function PdfDocumentViewer({
           request,
           value: { document, firstPageDimensions: { width, height } },
         });
+        pageCountCallback.current?.(document.numPages);
       } catch (reason) {
         if (active) {
           const message = reason instanceof Error ? reason.message : "";
@@ -137,7 +145,7 @@ export function PdfDocumentViewer({
   );
 }
 
-type LoadedPdfViewerProps = LoadedPdf & Omit<PdfDocumentViewerProps, "source" | "onOutlineLoaded">;
+type LoadedPdfViewerProps = LoadedPdf & Omit<PdfDocumentViewerProps, "source" | "onOutlineLoaded" | "onPageCountLoaded">;
 
 /** Find the last page whose top edge is at or before the given offset. */
 function pageAtOffset(pages: readonly PageLayout[], offset: number): number {
@@ -158,7 +166,9 @@ function LoadedPdfViewer({
   zoomMode = "fit-width",
   targetPage,
   targetScroll,
+  jumpToken,
   highlightQuery = "",
+  onZoomChange,
   onViewportChange,
   renderPageOverlay,
   className,
@@ -167,7 +177,8 @@ function LoadedPdfViewer({
   const pagesRef = useRef<readonly PageLayout[]>([]);
   const positionRef = useRef<ReadingPosition>({ pageIndex: 0, offset: 0 });
   const viewportCallback = useRef(onViewportChange);
-  const jumpRef = useRef<{ page: number | undefined; offset: number | undefined } | null>(null);
+  const zoomCallback = useRef(onZoomChange);
+  const jumpRef = useRef<{ page?: number; offset?: number; token?: number } | null>(null);
   const lastReport = useRef<ReadingPosition | null>(null);
   const reportTimer = useRef<number | undefined>(undefined);
   const [viewport, setViewport] = useState({ width: 0, height: 0, pixelRatio: 1 });
@@ -203,7 +214,8 @@ function LoadedPdfViewer({
 
   useLayoutEffect(() => {
     viewportCallback.current = onViewportChange;
-  }, [onViewportChange]);
+    zoomCallback.current = onZoomChange;
+  }, [onViewportChange, onZoomChange]);
 
   const syncVisiblePages = useCallback(() => {
     const root = scrollRef.current;
@@ -233,6 +245,7 @@ function LoadedPdfViewer({
     const offsetAtGutter = root.scrollTop + PAGE_GUTTER;
     const pageIndex = pageAtOffset(layout, offsetAtGutter + 0.5);
     const page = layout[pageIndex];
+    zoomCallback.current?.(page.scale);
     positionRef.current = {
       pageIndex,
       offset: clampNormalized((offsetAtGutter - page.top) / page.height),
@@ -298,8 +311,8 @@ function LoadedPdfViewer({
 
     const priorJump = jumpRef.current;
     const jumpChanged = !priorJump || !Object.is(priorJump.page, targetPage) ||
-      !Object.is(priorJump.offset, targetScroll);
-    jumpRef.current = { page: targetPage, offset: targetScroll };
+      !Object.is(priorJump.offset, targetScroll) || !Object.is(priorJump.token, jumpToken);
+    jumpRef.current = { page: targetPage, offset: targetScroll, token: jumpToken };
     if (jumpChanged && targetPage !== undefined && Number.isFinite(targetPage)) {
       positionRef.current = {
         pageIndex: Math.min(pages.length - 1, Math.max(0, Math.trunc(targetPage) - 1)),
@@ -315,7 +328,7 @@ function LoadedPdfViewer({
     }
     syncVisiblePages();
     reportPosition();
-  }, [pages, targetPage, targetScroll, viewport.width, viewport.height, syncVisiblePages, reportPosition]);
+  }, [pages, targetPage, targetScroll, jumpToken, viewport.width, viewport.height, syncVisiblePages, reportPosition]);
 
   useEffect(() => {
     const root = scrollRef.current;

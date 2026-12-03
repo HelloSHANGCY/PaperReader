@@ -12,6 +12,7 @@ export interface DialogProps {
   "aria-labelledby"?: string;
   closeLabel?: string;
   className?: string;
+  dialogClassName?: string;
   children: ReactNode;
 }
 
@@ -24,6 +25,7 @@ export function Dialog({
   "aria-labelledby": labelledBy,
   closeLabel = "Close dialog",
   className,
+  dialogClassName,
   children,
 }: DialogProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -54,7 +56,10 @@ export function Dialog({
       aria-label={label}
       aria-labelledby={labelledBy ?? (title != null ? titleId : undefined)}
       aria-describedby={description != null ? descriptionId : undefined}
-      className="m-auto max-h-[calc(100%-2rem)] w-[calc(100%-2rem)] max-w-lg overflow-visible bg-transparent p-0 text-foreground backdrop:bg-scrim"
+      className={cn(
+        "m-auto max-h-[calc(100%-2rem)] w-[calc(100%-2rem)] max-w-lg overflow-visible bg-transparent p-0 text-foreground backdrop:bg-scrim",
+        dialogClassName,
+      )}
       onCancel={(event) => {
         event.preventDefault();
         onOpenChange(false);
