@@ -1,0 +1,28 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Build outputs
+dist/
+dist-ssr/
+target/
+*.local
+
+# Tauri generated / runtime
+src-tauri/target/
+src-tauri/gen/schemas/
+
+# Local test libraries & databases
+*.db
+*.db-wal
+*.db-shm
+.paperreader-dev/
+
+# OS & Editor
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json
+.idea/
+*.swp
+*.swo

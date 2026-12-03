@@ -1,0 +1,185 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *, [data-theme="dark"], [data-theme="dark"] *));
+
+@theme inline {
+  --font-sans: "Atkinson Hyperlegible", system-ui, sans-serif;
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-surface: var(--surface);
+  --color-surface-elevated: var(--surface-elevated);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent-hover: var(--accent-hover);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-destructive-hover: var(--destructive-hover);
+  --color-ring: var(--ring);
+  --color-scrim: var(--scrim);
+  --color-reader-background: var(--reader-background);
+  --color-paper: var(--paper);
+}
+
+@layer base {
+  :root,
+  [data-theme="light"] {
+    color-scheme: light;
+    --background: #f8f7f4;
+    --foreground: #22252d;
+    --surface: #fdfcf9;
+    --surface-elevated: #fff;
+    --muted: #eeece7;
+    --muted-foreground: #595964;
+    --border: #d9d6ce;
+    --input: #918e89;
+    --accent: #3e4da8;
+    --accent-foreground: #fff;
+    --accent-hover: #303e90;
+    --destructive: #aa313d;
+    --destructive-foreground: #fff;
+    --destructive-hover: #902733;
+    --ring: #495ec9;
+    --scrim: #19192380;
+    --scrollbar-thumb: #a5a3ad;
+    --reader-background: #eae8e3;
+    --paper: #fff;
+  }
+
+  .dark,
+  [data-theme="dark"] {
+    color-scheme: dark;
+    --background: #191b21;
+    --foreground: #edeef3;
+    --surface: #22252d;
+    --surface-elevated: #2a2d37;
+    --muted: #30333e;
+    --muted-foreground: #b6b9c6;
+    --border: #3c414e;
+    --input: #777d8e;
+    --accent: #a8b5ff;
+    --accent-foreground: #1b2351;
+    --accent-hover: #c0c9ff;
+    --destructive: #f5a3a9;
+    --destructive-foreground: #47121a;
+    --destructive-hover: #ffbbc0;
+    --ring: #a8b5ff;
+    --scrim: #080910ad;
+    --scrollbar-thumb: #747989;
+    --reader-background: #15171c;
+  }
+
+  body {
+    min-width: 0;
+    background: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-sans);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+
+  ::selection {
+    background: color-mix(in srgb, var(--accent) 28%, transparent);
+  }
+
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--scrollbar-thumb) transparent;
+  }
+
+  @media not (forced-colors: active) {
+    @supports not (scrollbar-width: thin) {
+      ::-webkit-scrollbar {
+        width: 8px;
+        height: 8px;
+      }
+
+      ::-webkit-scrollbar-thumb {
+        background: var(--scrollbar-thumb);
+        border: 2px solid transparent;
+        border-radius: 8px;
+        background-clip: padding-box;
+      }
+
+      ::-webkit-scrollbar-corner {
+        background: transparent;
+      }
+    }
+  }
+}
+
+.pdf-text-layer {
+  --min-font-size: 1;
+  --scale-round-x: 0.01px;
+  --scale-round-y: 0.01px;
+  --text-scale-factor: calc(var(--total-scale-factor) * var(--min-font-size));
+  --min-font-size-inv: calc(1 / var(--min-font-size));
+
+  position: absolute;
+  inset: 0;
+  overflow: clip;
+  color-scheme: only light;
+  color: transparent;
+  text-align: initial;
+  line-height: 1;
+  -webkit-text-size-adjust: none;
+  text-size-adjust: none;
+  forced-color-adjust: none;
+  transform-origin: 0 0;
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+.pdf-text-layer :is(span, br) {
+  position: absolute;
+  color: transparent;
+  white-space: pre;
+  cursor: text;
+  transform-origin: 0 0;
+}
+
+.pdf-text-layer > :is(span, br):not(.markedContent),
+.pdf-text-layer .markedContent :is(span, br):not(.markedContent) {
+  --font-height: 0;
+  --scale-x: 1;
+  --rotate: 0deg;
+
+  font-size: calc(var(--text-scale-factor) * var(--font-height));
+  transform: rotate(var(--rotate)) scaleX(var(--scale-x)) scale(var(--min-font-size-inv));
+}
+
+.pdf-text-layer .markedContent {
+  display: contents;
+}
+
+.pdf-text-layer[data-main-rotation="90"] {
+  transform: rotate(90deg) translateY(-100%);
+}
+
+.pdf-text-layer[data-main-rotation="180"] {
+  transform: rotate(180deg) translate(-100%, -100%);
+}
+
+.pdf-text-layer[data-main-rotation="270"] {
+  transform: rotate(270deg) translateX(-100%);
+}
+
+.pdf-text-layer ::selection {
+  background: rgb(70 103 227 / 0.32);
+  color: transparent;
+}
+
+.pdf-text-layer br::selection {
+  background: transparent;
+}
+
+.pdf-text-layer mark {
+  background: rgb(242 173 28 / 0.42);
+  color: transparent;
+}
